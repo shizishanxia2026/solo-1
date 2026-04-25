@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>火影忍者格斗</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            border: 4px solid #ff6b35;
+            border-radius: 8px;
+            box-shadow: 0 0 50px rgba(255, 107, 53, 0.5);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%);
+            border-radius: 4px;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 4px;
+            z-index: 100;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .menu-title {
+            font-size: 64px;
+            color: #ff6b35;
+            text-shadow: 0 0 30px rgba(255, 107, 53, 0.8),
+                         0 0 60px rgba(255, 107, 53, 0.4);
+            margin-bottom: 10px;
+            font-weight: bold;
+            letter-spacing: 5px;
+        }
+
+        .menu-subtitle {
+            font-size: 24px;
+            color: #e2e8f0;
+            margin-bottom: 40px;
+            text-shadow: 0 0 10px rgba(255, 107, 53, 0.5);
+        }
+
+        .menu-btn {
+            padding: 15px 50px;
+            margin: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 250px;
+        }
+
+        .menu-btn.primary {
+            background: linear-gradient(145deg, #ff6b35, #e55a2b);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 107, 53, 0.4);
+        }
+
+        .menu-btn.primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 25px rgba(255, 107, 53, 0.6);
+        }
+
+        .menu-btn.secondary {
+            background: linear-gradient(145deg, #4a5568, #2d3748);
+            color: #e2e8f0;
+            box-shadow: 0 4px 15px rgba(74, 85, 104, 0.4);
+        }
+
+        .menu-btn.secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 25px rgba(74, 85, 104, 0.6);
+        }
+
+        .character-select-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            padding: 20px;
+        }
+
+        .character-select-title {
+            font-size: 36px;
+            color: #ff6b35;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(255, 107, 53, 0.6);
+        }
+
+        .character-grid {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 900px;
+            margin-bottom: 30px;
+        }
+
+        .character-card {
+            width: 150px;
+            height: 200px;
+            border: 3px solid #4a5568;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(45, 55, 72, 0.9);
+            overflow: hidden;
+        }
+
+        .character-card:hover {
+            border-color: #ff6b35;
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 107, 53, 0.5);
+        }
+
+        .character-card.selected {
+            border-color: #ff6b35;
+            box-shadow: 0 0 40px rgba(255, 107, 53, 0.7);
+            transform: scale(1.1);
+        }
+
+        .character-card.p1-selected {
+            border-color: #4299e1;
+            box-shadow: 0 0 40px rgba(66, 153, 225, 0.7);
+        }
+
+        .character-card.p2-selected {
+            border-color: #e53e3e;
+            box-shadow: 0 0 40px rgba(229, 62, 62, 0.7);
+        }
+
+        .character-avatar {
+            font-size: 60px;
+            margin-bottom: 10px;
+        }
+
+        .character-name {
+            font-size: 18px;
+            color: #e2e8f0;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .character-type {
+            font-size: 12px;
+            color: #a0aec0;
+        }
+
+        .select-controls {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stage-select-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            padding: 20px;
+        }
+
+        .stage-grid {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 800px;
+            margin-bottom: 30px;
+        }
+
+        .stage-card {
+            width: 200px;
+            height: 150px;
+            border: 3px solid #4a5568;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(45, 55, 72, 0.9);
+            overflow: hidden;
+        }
+
+        .stage-card:hover {
+            border-color: #ff6b35;
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 107, 53, 0.5);
+        }
+
+        .stage-card.selected {
+            border-color: #ff6b35;
+            box-shadow: 0 0 40px rgba(255, 107, 53, 0.7);
+        }
+
+        .stage-icon {
+            font-size: 50px;
+            margin-bottom: 10px;
+        }
+
+        .stage-name {
+            font-size: 16px;
+            color: #e2e8f0;
+            font-weight: bold;
+        }
+
+        .story-container {
+            max-width: 800px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .story-title {
+            font-size: 32px;
+            color: #ff6b35;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 107, 53, 0.6);
+        }
+
+        .story-text {
+            font-size: 18px;
+            color: #e2e8f0;
+            line-height: 1.8;
+            margin-bottom: 30px;
+            text-align: left;
+            background: rgba(45, 55, 72, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #ff6b35;
+        }
+
+        .controls-info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #a0aec0;
+        }
+
+        .p1-controls, .p2-controls {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+
+        .p1-controls {
+            border-left: 3px solid #4299e1;
+        }
+
+        .p2-controls {
+            border-right: 3px solid #e53e3e;
+        }
+
+        .victory-screen, .defeat-screen {
+            text-align: center;
+        }
+
+        .victory-screen h1 {
+            font-size: 48px;
+            color: #48bb78;
+            text-shadow: 0 0 30px rgba(72, 187, 120, 0.8);
+            margin-bottom: 20px;
+        }
+
+        .defeat-screen h1 {
+            font-size: 48px;
+            color: #e53e3e;
+            text-shadow: 0 0 30px rgba(229, 62, 62, 0.8);
+            margin-bottom: 20px;
+        }
+
+        .score-display {
+            font-size: 24px;
+            color: #e2e8f0;
+            margin-bottom: 30px;
+        }
+
+        .secret-scroll-container, .summon-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 700px;
+        }
+
+        .item-card {
+            width: 120px;
+            height: 100px;
+            border: 2px solid #4a5568;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(45, 55, 72, 0.9);
+        }
+
+        .item-card:hover {
+            border-color: #ff6b35;
+            transform: scale(1.05);
+        }
+
+        .item-card.selected {
+            border-color: #ff6b35;
+            box-shadow: 0 0 20px rgba(255, 107, 53, 0.6);
+        }
+
+        .item-icon {
+            font-size: 30px;
+            margin-bottom: 5px;
+        }
+
+        .item-name {
+            font-size: 12px;
+            color: #e2e8f0;
+            font-weight: bold;
+        }
+
+        .item-desc {
+            font-size: 10px;
+            color: #a0aec0;
+        }
+
+        .loading-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .loading-text {
+            font-size: 24px;
+            color: #ff6b35;
+            margin-bottom: 20px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .loading-bar {
+            width: 300px;
+            height: 20px;
+            background: #2d3748;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #4a5568;
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b35, #e53e3e);
+            border-radius: 8px;
+            transition: width 0.1s ease;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="1200" height="700"></canvas>
+        
+        <!-- 主菜单 -->
+        <div id="mainMenu" class="overlay">
+            <h1 class="menu-title">火影忍者</h1>
+            <p class="menu-subtitle">横版格斗巅峰对决</p>
+            <button class="menu-btn primary" onclick="game.selectMode('story')">📖 剧情模式</button>
+            <button class="menu-btn primary" onclick="game.selectMode('arcade')">🎮 单人闯关</button>
+            <button class="menu-btn primary" onclick="game.selectMode('versus')">⚔️ 双人对战</button>
+            <button class="menu-btn secondary" onclick="game.showControls()">📋 操作说明</button>
+        </div>
+
+        <!-- 操作说明 -->
+        <div id="controlsScreen" class="overlay hidden">
+            <h2 class="character-select-title">操作说明</h2>
+            <div style="display: flex; gap: 50px; margin-bottom: 30px;">
+                <div style="background: rgba(45, 55, 72, 0.9); padding: 20px; border-radius: 15px; border-left: 4px solid #4299e1;">
+                    <h3 style="color: #4299e1; margin-bottom: 15px;">玩家一</h3>
+                    <p style="color: #e2e8f0; margin: 8px 0;">A / D - 左右移动</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">W - 跳跃</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">S - 防御</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">J - 普攻</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">K - 技能1</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">L - 技能2</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">U - 奥义 (需满能量)</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">I - 秘卷</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">O - 通灵兽</p>
+                </div>
+                <div style="background: rgba(45, 55, 72, 0.9); padding: 20px; border-radius: 15px; border-left: 4px solid #e53e3e;">
+                    <h3 style="color: #e53e3e; margin-bottom: 15px;">玩家二</h3>
+                    <p style="color: #e2e8f0; margin: 8px 0;">← / → - 左右移动</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">↑ - 跳跃</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">↓ - 防御</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">1 (小键盘) - 普攻</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">2 (小键盘) - 技能1</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">3 (小键盘) - 技能2</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">0 (小键盘) - 奥义</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">. (小键盘) - 秘卷</p>
+                    <p style="color: #e2e8f0; margin: 8px 0;">Enter - 通灵兽</p>
+                </div>
+            </div>
+            <div style="background: rgba(45, 55, 72, 0.9); padding: 20px; border-radius: 15px; margin-bottom: 20px; max-width: 600px;">
+                <h3 style="color: #ff6b35; margin-bottom: 15px;">💥 连招系统</h3>
+                <p style="color: #e2e8f0; margin: 5px 0;">连续攻击可触发连招，造成更高伤害！</p>
+                <p style="color: #a0aec0; margin: 5px 0; font-size: 14px;">提示：快速按下普攻键 + 方向键可打出不同连击</p>
+            </div>
+            <button class="menu-btn secondary" onclick="game.showMainMenu()">返回主菜单</button>
+        </div>
+
+        <!-- 角色选择 -->
+        <div id="characterSelect" class="overlay hidden">
+            <div class="character-select-container">
+                <h2 class="character-select-title" id="selectTitle">选择你的忍者</h2>
+                <div class="character-grid" id="characterGrid"></div>
+                <div id="secretScrollSection" class="hidden">
+                    <h3 style="color: #e2e8f0; margin-bottom: 15px;">选择秘卷</h3>
+                    <div class="secret-scroll-container" id="secretScrollGrid"></div>
+                </div>
+                <div id="summonSection" class="hidden">
+                    <h3 style="color: #e2e8f0; margin-bottom: 15px;">选择通灵兽</h3>
+                    <div class="summon-container" id="summonGrid"></div>
+                </div>
+                <div class="select-controls">
+                    <button class="menu-btn secondary" onclick="game.showMainMenu()">返回</button>
+                    <button class="menu-btn primary" id="confirmBtn" onclick="game.confirmCharacter()">确认选择</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 场景选择 -->
+        <div id="stageSelect" class="overlay hidden">
+            <div class="stage-select-container">
+                <h2 class="character-select-title">选择战斗场景</h2>
+                <div class="stage-grid" id="stageGrid"></div>
+                <div class="select-controls">
+                    <button class="menu-btn secondary" onclick="game.showCharacterSelect()">返回</button>
+                    <button class="menu-btn primary" onclick="game.startBattle()">开始战斗</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 剧情模式 -->
+        <div id="storyScreen" class="overlay hidden">
+            <div class="story-container">
+                <h2 class="story-title" id="storyChapterTitle">第一章：忍者学院</h2>
+                <div class="story-text" id="storyText"></div>
+                <div class="select-controls">
+                    <button class="menu-btn secondary" onclick="game.showMainMenu()">跳过</button>
+                    <button class="menu-btn primary" onclick="game.nextStory()">继续</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 胜利/失败画面 -->
+        <div id="resultScreen" class="overlay hidden">
+            <div class="victory-screen" id="victoryContent">
+                <h1>🏆 胜利！</h1>
+                <p class="score-display" id="victoryText">玩家一获得胜利！</p>
+                <div class="select-controls">
+                    <button class="menu-btn secondary" onclick="game.showMainMenu()">返回主菜单</button>
+                    <button class="menu-btn primary" id="nextLevelBtn" onclick="game.nextLevel()">下一关</button>
+                    <button class="menu-btn primary" id="retryBtn" onclick="game.restartBattle()">再来一局</button>
+                </div>
+            </div>
+            <div class="defeat-screen hidden" id="defeatContent">
+                <h1>💀 败北</h1>
+                <p class="score-display" id="defeatText">你被击败了...</p>
+                <div class="select-controls">
+                    <button class="menu-btn secondary" onclick="game.showMainMenu()">返回主菜单</button>
+                    <button class="menu-btn primary" onclick="game.restartBattle()">重新挑战</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 暂停菜单 -->
+        <div id="pauseMenu" class="overlay hidden">
+            <h2 class="character-select-title">游戏暂停</h2>
+            <button class="menu-btn primary" onclick="game.resumeGame()">继续游戏</button>
+            <button class="menu-btn secondary" onclick="game.restartBattle()">重新开始</button>
+            <button class="menu-btn secondary" onclick="game.showMainMenu()">返回主菜单</button>
+        </div>
+    </div>
+
+    <script>
+        const CHARACTERS = {
+            naruto: {
+                name: '漩涡鸣人',
+                type: '九尾人柱力',
+                avatar: '🦊',
+                color: '#ff6b35',
+                stats: { hp: 1000, chakra: 100, attack: 80, defense: 50, speed: 7 },
+                skills: {
+                    skill1: { name: '影分身之术', damage: 120, cooldown: 3000, chakraCost: 30, range: 200 },
+                    skill2: { name: '螺旋丸', damage: 180, cooldown: 5000, chakraCost: 50, range: 80 },
+                    ultimate: { name: '尾兽玉', damage: 400, cooldown: 0, chakraCost: 100, range: 400 }
+                }
+            },
+            sasuke: {
+                name: '宇智波佐助',
+                type: '写轮眼忍者',
+                avatar: '👁️',
+                color: '#667eea',
+                stats: { hp: 900, chakra: 120, attack: 90, defense: 45, speed: 8 },
+                skills: {
+                    skill1: { name: '千鸟', damage: 150, cooldown: 4000, chakraCost: 35, range: 150 },
+                    skill2: { name: '火遁·豪火球', damage: 160, cooldown: 4500, chakraCost: 40, range: 250 },
+                    ultimate: { name: '须佐能乎', damage: 450, cooldown: 0, chakraCost: 100, range: 300 }
+                }
+            },
+            sakura: {
+                name: '春野樱',
+                type: '医疗忍者',
+                avatar: '🌸',
+                color: '#ed64a6',
+                stats: { hp: 850, chakra: 110, attack: 70, defense: 55, speed: 6 },
+                skills: {
+                    skill1: { name: '怪力', damage: 200, cooldown: 3500, chakraCost: 25, range: 60 },
+                    skill2: { name: '医疗忍术', damage: -150, cooldown: 6000, chakraCost: 45, range: 0 },
+                    ultimate: { name: '百豪之术', damage: 350, cooldown: 0, chakraCost: 100, range: 100 }
+                }
+            },
+            kakashi: {
+                name: '旗木卡卡西',
+                type: '拷贝忍者',
+                avatar: '📚',
+                color: '#a0aec0',
+                stats: { hp: 950, chakra: 100, attack: 85, defense: 60, speed: 7 },
+                skills: {
+                    skill1: { name: '雷切', damage: 170, cooldown: 4000, chakraCost: 40, range: 120 },
+                    skill2: { name: '神威', damage: 140, cooldown: 5000, chakraCost: 45, range: 200 },
+                    ultimate: { name: '须佐能乎·神威', damage: 500, cooldown: 0, chakraCost: 100, range: 350 }
+                }
+            },
+            itachi: {
+                name: '宇智波鼬',
+                type: '晓组织成员',
+                avatar: '🌙',
+                color: '#9f7aea',
+                stats: { hp: 880, chakra: 130, attack: 95, defense: 50, speed: 7 },
+                skills: {
+                    skill1: { name: '月读', damage: 160, cooldown: 3500, chakraCost: 35, range: 180 },
+                    skill2: { name: '天照', damage: 190, cooldown: 4500, chakraCost: 50, range: 220 },
+                    ultimate: { name: '伊邪那美', damage: 480, cooldown: 0, chakraCost: 100, range: 400 }
+                }
+            },
+            minato: {
+                name: '波风水门',
+                type: '黄色闪光',
+                avatar: '⚡',
+                color: '#48bb78',
+                stats: { hp: 920, chakra: 110, attack: 88, defense: 48, speed: 10 },
+                skills: {
+                    skill1: { name: '飞雷神', damage: 130, cooldown: 2500, chakraCost: 30, range: 300 },
+                    skill2: { name: '螺旋手里剑', damage: 200, cooldown: 4000, chakraCost: 45, range: 200 },
+                    ultimate: { name: '九尾模式', damage: 520, cooldown: 0, chakraCost: 100, range: 400 }
+                }
+            }
+        };
+
+        const STAGES = [
+            { id: 'village', name: '木叶村', icon: '🏠', bgColor1: '#1e3c72', bgColor2: '#2a5298', groundColor: '#4a5568' },
+            { id: 'forest', name: '死亡森林', icon: '🌲', bgColor1: '#134e5e', bgColor2: '#71b280', groundColor: '#2d3748' },
+            { id: 'rain', name: '雨隐村', icon: '🌧️', bgColor1: '#373b44', bgColor2: '#4286f4', groundColor: '#2d3748' },
+            { id: 'valley', name: '终末之谷', icon: '⛰️', bgColor1: '#141e30', bgColor2: '#243b55', groundColor: '#4a5568' }
+        ];
+
+        const SECRET_SCROLLS = [
+            { id: 'heal', name: '治愈', icon: '💚', effect: 'heal', value: 200, cooldown: 15000, desc: '恢复200生命值' },
+            { id: 'power', name: '怒', icon: '💢', effect: 'power', value: 1.5, duration: 8000, cooldown: 20000, desc: '攻击力提升50%' },
+            { id: 'speed', name: '疾风', icon: '💨', effect: 'speed', value: 1.5, duration: 8000, cooldown: 20000, desc: '移动速度提升50%' },
+            { id: 'shield', name: '护盾', icon: '🛡️', effect: 'shield', value: 300, cooldown: 18000, desc: '获得300护盾值' },
+            { id: 'stun', name: '封印', icon: '🔒', effect: 'stun', duration: 2000, cooldown: 12000, desc: '封印敌人2秒' },
+            { id: 'damage', name: '起爆符', icon: '💥', effect: 'damage', value: 150, range: 200, cooldown: 10000, desc: '对周围敌人造成150伤害' }
+        ];
+
+        const SUMMONS = [
+            { id: 'toad', name: '蛤蟆吉', icon: '🐸', damage: 200, cooldown: 25000, range: 250, desc: '召唤蛤蟆进行范围攻击' },
+            { id: 'snake', name: '万蛇', icon: '🐍', damage: 250, cooldown: 30000, range: 300, desc: '召唤蛇群攻击敌人' },
+            { id: 'slug', name: '蛞蝓', icon: '🐌', damage: -250, cooldown: 28000, range: 0, desc: '召唤蛞蝓恢复生命值' },
+            { id: 'nine_tails', name: '九喇嘛', icon: '🦊', damage: 350, cooldown: 40000, range: 400, desc: '召唤九尾进行毁灭性攻击' }
+        ];
+
+        const STORY_CHAPTERS = [
+            {
+                chapter: '第一章',
+                title: '忍者学院',
+                text: '你是木叶忍者学院的一名新生。今天是毕业考试的日子，你必须通过分身术的考验才能成为下忍...\n\n"加油！你一定可以的！"伊鲁卡老师鼓励着你。\n\n然而，水木老师似乎在策划着什么阴谋...',
+                enemies: [{ character: 'naruto', count: 1, difficulty: 0.6 }]
+            },
+            {
+                chapter: '第二章',
+                title: '波之国任务',
+                text: '成为下忍后，你接到了第一个C级任务——保护波之国的桥梁建造专家达兹纳。\n\n然而，任务的难度远超预期，神秘的雾隐忍者正在暗中逼近...\n\n"小心！是桃地再不斩！"卡卡西老师警惕地说道。',
+                enemies: [
+                    { character: 'kakashi', count: 1, difficulty: 0.7 },
+                    { character: 'naruto', count: 1, difficulty: 0.7 }
+                ]
+            },
+            {
+                chapter: '第三章',
+                title: '中忍考试',
+                text: '中忍考试开始了！来自各个忍者村的精英忍者齐聚一堂。\n\n死亡森林的考验异常残酷，而大蛇丸的出现让一切变得更加危险...\n\n"佐助，快逃！那家伙不是我们能对付的！"',
+                enemies: [
+                    { character: 'sasuke', count: 1, difficulty: 0.8 },
+                    { character: 'sakura', count: 1, difficulty: 0.7 }
+                ]
+            },
+            {
+                chapter: '第四章',
+                title: '佐助的离开',
+                text: '佐助为了获得力量，决定离开木叶追随大蛇丸。\n\n你和鹿丸、宁次等人组成追击小队，在终结之谷，你终于追上了佐助...\n\n"佐助！跟我回去！木叶才是你的家！"\n\n"鸣人...你不懂...我需要力量！"',
+                enemies: [{ character: 'sasuke', count: 1, difficulty: 1.0 }]
+            },
+            {
+                chapter: '第五章',
+                title: '佩恩入侵',
+                text: '晓组织的佩恩六道入侵了木叶村！\n\n整个村子陷入一片火海，纲手大人正在全力治疗伤员...\n\n就在这时，你从妙木山修炼归来，是时候展现真正的实力了！\n\n"我现在已经超越自来也老师了！看我的！"',
+                enemies: [
+                    { character: 'itachi', count: 1, difficulty: 1.1 },
+                    { character: 'kakashi', count: 1, difficulty: 1.0 }
+                ]
+            },
+            {
+                chapter: '终章',
+                title: '第四次忍界大战',
+                text: '第四次忍界大战爆发了！\n\n宇智波斑复活，十尾降临，整个忍界面临前所未有的危机。\n\n在这关键时刻，你和佐助放下过去的恩怨，联手对抗共同的敌人...\n\n"佐助，这一次，我们一起战斗！"\n\n"哼，别拖我后腿就行，吊车尾。"',
+                enemies: [
+                    { character: 'itachi', count: 1, difficulty: 1.3 },
+                    { character: 'minato', count: 1, difficulty: 1.2 }
+                ]
+            }
+        ];
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.width = this.canvas.width;
+                this.height = this.canvas.height;
+                
+                this.gameMode = null;
+                this.currentChapter = 0;
+                this.currentLevel = 0;
+                this.isPaused = false;
+                this.isRunning = false;
+                this.lastTime = 0;
+                this.animationFrameId = null;
+                
+                this.groundY = this.height - 100;
+                this.gravity = 0.6;
+                
+                this.players = [];
+                this.enemies = [];
+                this.projectiles = [];
+                this.particles = [];
+                this.summons = [];
+                
+                this.selectedCharacter = { p1: null, p2: null };
+                this.selectedStage = STAGES[0];
+                this.selectedSecretScroll = { p1: SECRET_SCROLLS[0], p2: SECRET_SCROLLS[0] };
+                this.selectedSummon = { p1: SUMMONS[0], p2: SUMMONS[0] };
+                
+                this.keys = {};
+                this.keyJustPressed = {};
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.generateCharacterCards();
+                this.generateStageCards();
+                this.generateItemCards();
+            }
+            
+            setupEventListeners() {
+                document.addEventListener('keydown', (e) => {
+                    if (!this.keys[e.code]) {
+                        this.keyJustPressed[e.code] = true;
+                    }
+                    this.keys[e.code] = true;
+                    
+                    if (e.code === 'Escape' && this.isRunning) {
+                        this.togglePause();
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.code] = false;
+                });
+            }
+            
+            generateCharacterCards() {
+                const grid = document.getElementById('characterGrid');
+                grid.innerHTML = '';
+                
+                Object.keys(CHARACTERS).forEach(key => {
+                    const char = CHARACTERS[key];
+                    const card = document.createElement('div');
+                    card.className = 'character-card';
+                    card.dataset.character = key;
+                    card.innerHTML = `
+                        <div class="character-avatar">${char.avatar}</div>
+                        <div class="character-name">${char.name}</div>
+                        <div class="character-type">${char.type}</div>
+                    `;
+                    card.onclick = () => this.selectCharacter(key);
+                    grid.appendChild(card);
+                });
+            }
+            
+            generateStageCards() {
+                const grid = document.getElementById('stageGrid');
+                grid.innerHTML = '';
+                
+                STAGES.forEach(stage => {
+                    const card = document.createElement('div');
+                    card.className = 'stage-card';
+                    card.dataset.stage = stage.id;
+                    card.innerHTML = `
+                        <div class="stage-icon">${stage.icon}</div>
+                        <div class="stage-name">${stage.name}</div>
+                    `;
+                    card.onclick = () => this.selectStage(stage);
+                    grid.appendChild(card);
+                });
+            }
+            
+            generateItemCards() {
+                const scrollGrid = document.getElementById('secretScrollGrid');
+                scrollGrid.innerHTML = '';
+                SECRET_SCROLLS.forEach(scroll => {
+                    const card = document.createElement('div');
+                    card.className = 'item-card';
+                    card.dataset.scroll = scroll.id;
+                    card.innerHTML = `
+                        <div class="item-icon">${scroll.icon}</div>
+                        <div class="item-name">${scroll.name}</div>
+                        <div class="item-desc">${scroll.desc}</div>
+                    `;
+                    card.onclick = () => this.selectSecretScroll(scroll);
+                    scrollGrid.appendChild(card);
+                });
+                
+                const summonGrid = document.getElementById('summonGrid');
+                summonGrid.innerHTML = '';
+                SUMMONS.forEach(summon => {
+                    const card = document.createElement('div');
+                    card.className = 'item-card';
+                    card.dataset.summon = summon.id;
+                    card.innerHTML = `
+                        <div class="item-icon">${summon.icon}</div>
+                        <div class="item-name">${summon.name}</div>
+                        <div class="item-desc">${summon.desc}</div>
+                    `;
+                    card.onclick = () => this.selectSummon(summon);
+                    summonGrid.appendChild(card);
+                });
+            }
+            
+            selectCharacter(key) {
+                if (this.gameMode === 'versus') {
+                    if (!this.selectedCharacter.p1) {
+                        this.selectedCharacter.p1 = key;
+                        this.updateCharacterCardSelection();
+                    } else if (!this.selectedCharacter.p2 && this.selectedCharacter.p1 !== key) {
+                        this.selectedCharacter.p2 = key;
+                        this.updateCharacterCardSelection();
+                    } else if (this.selectedCharacter.p1 && this.selectedCharacter.p2) {
+                        this.selectedCharacter.p1 = key;
+                        this.selectedCharacter.p2 = null;
+                        this.updateCharacterCardSelection();
+                    }
+                } else {
+                    this.selectedCharacter.p1 = key;
+                    this.updateCharacterCardSelection();
+                }
+            }
+            
+            updateCharacterCardSelection() {
+                const cards = document.querySelectorAll('.character-card');
+                cards.forEach(card => {
+                    card.classList.remove('selected', 'p1-selected', 'p2-selected');
+                    const charKey = card.dataset.character;
+                    
+                    if (this.gameMode === 'versus') {
+                        if (charKey === this.selectedCharacter.p1) {
+                            card.classList.add('p1-selected');
+                        }
+                        if (charKey === this.selectedCharacter.p2) {
+                            card.classList.add('p2-selected');
+                        }
+                    } else {
+                        if (charKey === this.selectedCharacter.p1) {
+                            card.classList.add('selected');
+                        }
+                    }
+                });
+            }
+            
+            selectStage(stage) {
+                this.selectedStage = stage;
+                const cards = document.querySelectorAll('.stage-card');
+                cards.forEach(card => {
+                    card.classList.remove('selected');
+                    if (card.dataset.stage === stage.id) {
+                        card.classList.add('selected');
+                    }
+                });
+            }
+            
+            selectSecretScroll(scroll) {
+                const currentPlayer = this.gameMode === 'versus' && this.selectedCharacter.p2 ? 'p2' : 'p1';
+                this.selectedSecretScroll[currentPlayer] = scroll;
+                
+                const cards = document.querySelectorAll('#secretScrollGrid .item-card');
+                cards.forEach(card => {
+                    card.classList.remove('selected');
+                    if (card.dataset.scroll === scroll.id) {
+                        card.classList.add('selected');
+                    }
+                });
+            }
+            
+            selectSummon(summon) {
+                const currentPlayer = this.gameMode === 'versus' && this.selectedCharacter.p2 ? 'p2' : 'p1';
+                this.selectedSummon[currentPlayer] = summon;
+                
+                const cards = document.querySelectorAll('#summonGrid .item-card');
+                cards.forEach(card => {
+                    card.classList.remove('selected');
+                    if (card.dataset.summon === summon.id) {
+                        card.classList.add('selected');
+                    }
+                });
+            }
+            
+            hideAllOverlays() {
+                document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+            }
+            
+            showMainMenu() {
+                this.hideAllOverlays();
+                document.getElementById('mainMenu').classList.remove('hidden');
+                this.resetSelections();
+                this.stopGame();
+            }
+            
+            showControls() {
+                this.hideAllOverlays();
+                document.getElementById('controlsScreen').classList.remove('hidden');
+            }
+            
+            showCharacterSelect() {
+                this.hideAllOverlays();
+                document.getElementById('characterSelect').classList.remove('hidden');
+                
+                const title = document.getElementById('selectTitle');
+                const scrollSection = document.getElementById('secretScrollSection');
+                const summonSection = document.getElementById('summonSection');
+                
+                if (this.gameMode === 'versus') {
+                    title.textContent = '选择角色 (玩家一先选，玩家二后选)';
+                    scrollSection.classList.remove('hidden');
+                    summonSection.classList.remove('hidden');
+                } else {
+                    title.textContent = '选择你的忍者';
+                    scrollSection.classList.remove('hidden');
+                    summonSection.classList.remove('hidden');
+                }
+            }
+            
+            showStageSelect() {
+                this.hideAllOverlays();
+                document.getElementById('stageSelect').classList.remove('hidden');
+                this.selectStage(STAGES[0]);
+            }
+            
+            showStoryScreen() {
+                this.hideAllOverlays();
+                const chapter = STORY_CHAPTERS[this.currentChapter];
+                document.getElementById('storyChapterTitle').textContent = `${chapter.chapter}：${chapter.title}`;
+                document.getElementById('storyText').textContent = chapter.text;
+                document.getElementById('storyScreen').classList.remove('hidden');
+            }
+            
+            selectMode(mode) {
+                this.gameMode = mode;
+                this.currentChapter = 0;
+                
+                if (mode === 'story') {
+                    this.showStoryScreen();
+                } else {
+                    this.showCharacterSelect();
+                }
+            }
+            
+            confirmCharacter() {
+                if (this.gameMode === 'versus') {
+                    if (!this.selectedCharacter.p1 || !this.selectedCharacter.p2) {
+                        alert('请两名玩家都选择角色！');
+                        return;
+                    }
+                } else {
+                    if (!this.selectedCharacter.p1) {
+                        alert('请选择一个角色！');
+                        return;
+                    }
+                }
+                
+                if (this.gameMode === 'story') {
+                    this.startBattle();
+                } else {
+                    this.showStageSelect();
+                }
+            }
+            
+            nextStory() {
+                this.showCharacterSelect();
+            }
+            
+            nextLevel() {
+                if (this.currentLevel >= 4) {
+                    this.showMainMenu();
+                    return;
+                }
+                
+                this.currentLevel++;
+                this.hideAllOverlays();
+                this.startBattle();
+            }
+            
+            resetSelections() {
+                this.selectedCharacter = { p1: null, p2: null };
+                this.selectedStage = STAGES[0];
+                this.selectedSecretScroll = { p1: SECRET_SCROLLS[0], p2: SECRET_SCROLLS[0] };
+                this.selectedSummon = { p1: SUMMONS[0], p2: SUMMONS[0] };
+                this.currentChapter = 0;
+                this.currentLevel = 0;
+                this.updateCharacterCardSelection();
+            }
+            
+            createPlayer(characterKey, playerNum, isEnemy = false) {
+                const charData = CHARACTERS[characterKey];
+                const x = playerNum === 1 ? 200 : this.width - 200;
+                const facing = playerNum === 1 ? 1 : -1;
+                
+                return {
+                    id: `player_${playerNum}`,
+                    characterKey: characterKey,
+                    name: charData.name,
+                    avatar: charData.avatar,
+                    color: charData.color,
+                    isEnemy: isEnemy,
+                    playerNum: playerNum,
+                    
+                    x: x,
+                    y: this.groundY,
+                    vx: 0,
+                    vy: 0,
+                    width: 60,
+                    height: 80,
+                    facing: facing,
+                    
+                    stats: { ...charData.stats },
+                    hp: charData.stats.hp,
+                    maxHp: charData.stats.hp,
+                    chakra: charData.stats.chakra,
+                    maxChakra: charData.stats.chakra,
+                    
+                    isJumping: false,
+                    isAttacking: false,
+                    isDefending: false,
+                    isHurt: false,
+                    isDead: false,
+                    attackFrame: 0,
+                    hurtTimer: 0,
+                    
+                    attackCooldown: 0,
+                    skill1Cooldown: 0,
+                    skill2Cooldown: 0,
+                    scrollCooldown: 0,
+                    summonCooldown: 0,
+                    
+                    comboCount: 0,
+                    comboTimer: 0,
+                    lastAttackType: null,
+                    
+                    buffs: [],
+                    shield: 0,
+                    isStunned: false,
+                    stunTimer: 0,
+                    
+                    skills: charData.skills,
+                    secretScroll: this.selectedSecretScroll[`p${playerNum}`],
+                    summon: this.selectedSummon[`p${playerNum}`],
+                    
+                    animation: 'idle',
+                    animationFrame: 0
+                };
+            }
+            
+            createEnemy(characterKey, difficulty = 1.0) {
+                const enemy = this.createPlayer(characterKey, 2, true);
+                enemy.x = this.width - 200;
+                enemy.facing = -1;
+                enemy.stats.hp = Math.floor(enemy.stats.hp * difficulty);
+                enemy.stats.attack = Math.floor(enemy.stats.attack * difficulty);
+                enemy.hp = enemy.stats.hp;
+                enemy.maxHp = enemy.stats.hp;
+                enemy.aiState = 'idle';
+                enemy.aiTimer = 0;
+                enemy.aiDecisionTimer = 0;
+                return enemy;
+            }
+            
+            startBattle() {
+                this.hideAllOverlays();
+                this.isRunning = true;
+                this.isPaused = false;
+                
+                this.players = [];
+                this.enemies = [];
+                this.projectiles = [];
+                this.particles = [];
+                this.summons = [];
+                
+                const p1 = this.createPlayer(this.selectedCharacter.p1, 1);
+                this.players.push(p1);
+                
+                if (this.gameMode === 'versus') {
+                    const p2 = this.createPlayer(this.selectedCharacter.p2, 2);
+                    this.players.push(p2);
+                } else if (this.gameMode === 'arcade') {
+                    const enemyChars = Object.keys(CHARACTERS).filter(k => k !== this.selectedCharacter.p1);
+                    
+                    const levelConfigs = [
+                        { count: 1, difficulty: 0.7, name: '第1关' },
+                        { count: 1, difficulty: 0.9, name: '第2关' },
+                        { count: 2, difficulty: 0.8, name: '第3关' },
+                        { count: 2, difficulty: 1.0, name: '第4关' },
+                        { count: 1, difficulty: 1.3, name: '最终关' }
+                    ];
+                    
+                    const config = levelConfigs[Math.min(this.currentLevel, levelConfigs.length - 1)];
+                    
+                    for (let i = 0; i < config.count; i++) {
+                        const randomEnemy = enemyChars[Math.floor(Math.random() * enemyChars.length)];
+                        const enemy = this.createEnemy(randomEnemy, config.difficulty);
+                        enemy.x = this.width - 200 - i * 150;
+                        this.enemies.push(enemy);
+                    }
+                } else if (this.gameMode === 'story') {
+                    const chapter = STORY_CHAPTERS[this.currentChapter];
+                    chapter.enemies.forEach(e => {
+                        const enemy = this.createEnemy(e.character, e.difficulty);
+                        this.enemies.push(enemy);
+                    });
+                    
+                    if (this.enemies.length > 1) {
+                        this.enemies[0].x = this.width - 300;
+                        this.enemies[1].x = this.width - 150;
+                    }
+                }
+                
+                this.lastTime = performance.now();
+                this.gameLoop(this.lastTime);
+            }
+            
+            restartBattle() {
+                this.startBattle();
+            }
+            
+            stopGame() {
+                this.isRunning = false;
+                if (this.animationFrameId) {
+                    cancelAnimationFrame(this.animationFrameId);
+                    this.animationFrameId = null;
+                }
+            }
+            
+            togglePause() {
+                this.isPaused = !this.isPaused;
+                if (this.isPaused) {
+                    document.getElementById('pauseMenu').classList.remove('hidden');
+                } else {
+                    document.getElementById('pauseMenu').classList.add('hidden');
+                }
+            }
+            
+            resumeGame() {
+                this.isPaused = false;
+                document.getElementById('pauseMenu').classList.add('hidden');
+                this.lastTime = performance.now();
+                this.gameLoop(this.lastTime);
+            }
+            
+            gameLoop(currentTime) {
+                if (!this.isRunning) return;
+                
+                if (this.isPaused) return;
+                
+                const deltaTime = (currentTime - this.lastTime) / 1000;
+                this.lastTime = currentTime;
+                
+                this.update(deltaTime);
+                this.render();
+                
+                this.keyJustPressed = {};
+                
+                this.animationFrameId = requestAnimationFrame((t) => this.gameLoop(t));
+            }
+            
+            update(deltaTime) {
+                const dt = Math.min(deltaTime, 0.05);
+                
+                this.players.forEach(player => {
+                    this.updatePlayer(player, dt);
+                });
+                
+                this.enemies.forEach(enemy => {
+                    this.updateEnemyAI(enemy, dt);
+                    this.updatePlayer(enemy, dt);
+                });
+                
+                this.updateProjectiles(dt);
+                this.updateParticles(dt);
+                this.updateSummons(dt);
+                
+                this.checkCollisions();
+                this.checkGameOver();
+            }
+            
+            updatePlayer(player, deltaTime) {
+                if (player.isDead) return;
+                
+                if (player.isStunned) {
+                    player.stunTimer -= deltaTime * 1000;
+                    if (player.stunTimer <= 0) {
+                        player.isStunned = false;
+                    }
+                    return;
+                }
+                
+                this.updateCooldowns(player, deltaTime);
+                
+                this.updateBuffs(player, deltaTime);
+                
+                if (player.isHurt) {
+                    player.hurtTimer -= deltaTime * 1000;
+                    if (player.hurtTimer <= 0) {
+                        player.isHurt = false;
+                    }
+                }
+                
+                if (!player.isHurt && !player.isStunned) {
+                    if (!player.isAttacking) {
+                        this.handlePlayerInput(player);
+                    }
+                }
+                
+                player.vy += this.gravity;
+                player.x += player.vx * deltaTime * 60;
+                player.y += player.vy * deltaTime * 60;
+                
+                if (player.y >= this.groundY) {
+                    player.y = this.groundY;
+                    player.vy = 0;
+                    player.isJumping = false;
+                }
+                
+                player.x = Math.max(player.width / 2, Math.min(this.width - player.width / 2, player.x));
+                
+                if (player.isAttacking) {
+                    player.attackFrame += deltaTime * 60;
+                    if (player.attackFrame > 20) {
+                        player.isAttacking = false;
+                        player.attackFrame = 0;
+                    }
+                }
+                
+                if (player.comboTimer > 0) {
+                    player.comboTimer -= deltaTime * 1000;
+                    if (player.comboTimer <= 0) {
+                        player.comboCount = 0;
+                    }
+                }
+                
+                player.chakra = Math.min(player.maxChakra, player.chakra + deltaTime * 5);
+            }
+            
+            updateCooldowns(player, deltaTime) {
+                const dtMs = deltaTime * 1000;
+                
+                if (player.attackCooldown > 0) player.attackCooldown -= dtMs;
+                if (player.skill1Cooldown > 0) player.skill1Cooldown -= dtMs;
+                if (player.skill2Cooldown > 0) player.skill2Cooldown -= dtMs;
+                if (player.scrollCooldown > 0) player.scrollCooldown -= dtMs;
+                if (player.summonCooldown > 0) player.summonCooldown -= dtMs;
+            }
+            
+            updateBuffs(player, deltaTime) {
+                player.buffs = player.buffs.filter(buff => {
+                    buff.remaining -= deltaTime * 1000;
+                    return buff.remaining > 0;
+                });
+            }
+            
+            handlePlayerInput(player) {
+                const pNum = player.playerNum;
+                let moveSpeed = player.stats.speed;
+                
+                const speedBuff = player.buffs.find(b => b.type === 'speed');
+                if (speedBuff) {
+                    moveSpeed *= speedBuff.value;
+                }
+                
+                player.vx = 0;
+                player.isDefending = false;
+                
+                if (pNum === 1) {
+                    if (this.keys['KeyA']) {
+                        player.vx = -moveSpeed;
+                        player.facing = -1;
+                    }
+                    if (this.keys['KeyD']) {
+                        player.vx = moveSpeed;
+                        player.facing = 1;
+                    }
+                    if (this.keyJustPressed['KeyW'] && !player.isJumping) {
+                        player.vy = -15;
+                        player.isJumping = true;
+                    }
+                    if (this.keys['KeyS']) {
+                        player.isDefending = true;
+                        player.vx = 0;
+                    }
+                    
+                    if (this.keyJustPressed['KeyJ'] && player.attackCooldown <= 0) {
+                        this.performAttack(player, 'normal');
+                    }
+                    if (this.keyJustPressed['KeyK'] && player.skill1Cooldown <= 0) {
+                        this.useSkill(player, 1);
+                    }
+                    if (this.keyJustPressed['KeyL'] && player.skill2Cooldown <= 0) {
+                        this.useSkill(player, 2);
+                    }
+                    if (this.keyJustPressed['KeyU'] && player.chakra >= player.skills.ultimate.chakraCost) {
+                        this.useUltimate(player);
+                    }
+                    if (this.keyJustPressed['KeyI'] && player.scrollCooldown <= 0) {
+                        this.useSecretScroll(player);
+                    }
+                    if (this.keyJustPressed['KeyO'] && player.summonCooldown <= 0) {
+                        this.useSummon(player);
+                    }
+                } else {
+                    if (this.keys['ArrowLeft']) {
+                        player.vx = -moveSpeed;
+                        player.facing = -1;
+                    }
+                    if (this.keys['ArrowRight']) {
+                        player.vx = moveSpeed;
+                        player.facing = 1;
+                    }
+                    if (this.keyJustPressed['ArrowUp'] && !player.isJumping) {
+                        player.vy = -15;
+                        player.isJumping = true;
+                    }
+                    if (this.keys['ArrowDown']) {
+                        player.isDefending = true;
+                        player.vx = 0;
+                    }
+                    
+                    if (this.keyJustPressed['Numpad1'] && player.attackCooldown <= 0) {
+                        this.performAttack(player, 'normal');
+                    }
+                    if (this.keyJustPressed['Numpad2'] && player.skill1Cooldown <= 0) {
+                        this.useSkill(player, 1);
+                    }
+                    if (this.keyJustPressed['Numpad3'] && player.skill2Cooldown <= 0) {
+                        this.useSkill(player, 2);
+                    }
+                    if (this.keyJustPressed['Numpad0'] && player.chakra >= player.skills.ultimate.chakraCost) {
+                        this.useUltimate(player);
+                    }
+                    if (this.keyJustPressed['NumpadDecimal'] && player.scrollCooldown <= 0) {
+                        this.useSecretScroll(player);
+                    }
+                    if (this.keyJustPressed['Enter'] && player.summonCooldown <= 0) {
+                        this.useSummon(player);
+                    }
+                }
+            }
+            
+            updateEnemyAI(enemy, deltaTime) {
+                if (enemy.isDead || enemy.isStunned || enemy.isHurt) return;
+                
+                const targets = [...this.players];
+                if (targets.length === 0) return;
+                
+                let nearestTarget = targets[0];
+                let minDist = Math.abs(enemy.x - nearestTarget.x);
+                
+                targets.forEach(t => {
+                    const dist = Math.abs(enemy.x - t.x);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        nearestTarget = t;
+                    }
+                });
+                
+                enemy.facing = nearestTarget.x > enemy.x ? 1 : -1;
+                
+                enemy.aiDecisionTimer -= deltaTime * 1000;
+                if (enemy.aiDecisionTimer <= 0) {
+                    enemy.aiDecisionTimer = 500 + Math.random() * 500;
+                    
+                    const attackRange = 80;
+                    const skillRange1 = enemy.skills.skill1.range;
+                    const skillRange2 = enemy.skills.skill2.range;
+                    
+                    if (minDist < attackRange) {
+                        if (enemy.attackCooldown <= 0) {
+                            this.performAttack(enemy, 'normal');
+                        }
+                    } else if (minDist < skillRange1 && enemy.skill1Cooldown <= 0) {
+                        if (Math.random() < 0.3) {
+                            this.useSkill(enemy, 1);
+                        }
+                    } else if (minDist < skillRange2 && enemy.skill2Cooldown <= 0) {
+                        if (Math.random() < 0.2) {
+                            this.useSkill(enemy, 2);
+                        }
+                    }
+                    
+                    if (minDist > attackRange) {
+                        const moveDir = nearestTarget.x > enemy.x ? 1 : -1;
+                        enemy.vx = enemy.stats.speed * moveDir * 0.8;
+                    } else {
+                        enemy.vx = 0;
+                    }
+                    
+                    if (Math.random() < 0.02 && !enemy.isJumping) {
+                        enemy.vy = -15;
+                        enemy.isJumping = true;
+                    }
+                }
+            }
+            
+            performAttack(player, attackType) {
+                player.isAttacking = true;
+                player.attackFrame = 0;
+                player.attackCooldown = 300;
+                
+                if (player.lastAttackType === attackType && player.comboTimer > 0) {
+                    player.comboCount++;
+                } else {
+                    player.comboCount = 1;
+                }
+                player.lastAttackType = attackType;
+                player.comboTimer = 800;
+                
+                this.createAttackHitbox(player, player.stats.attack, 80);
+                this.createAttackParticles(player);
+            }
+            
+            useSkill(player, skillNum) {
+                const skill = skillNum === 1 ? player.skills.skill1 : player.skills.skill2;
+                
+                if (player.chakra < skill.chakraCost) return;
+                
+                player.chakra -= skill.chakraCost;
+                if (skillNum === 1) {
+                    player.skill1Cooldown = skill.cooldown;
+                } else {
+                    player.skill2Cooldown = skill.cooldown;
+                }
+                
+                if (skill.damage < 0) {
+                    player.hp = Math.min(player.maxHp, player.hp - skill.damage);
+                    this.createHealParticles(player);
+                } else {
+                    this.createSkillProjectile(player, skill);
+                }
+                
+                this.createSkillEffect(player, skill.name);
+            }
+            
+            useUltimate(player) {
+                const skill = player.skills.ultimate;
+                player.chakra = 0;
+                
+                this.createUltimateEffect(player, skill);
+                
+                const targets = player.isEnemy ? this.players : this.enemies;
+                targets.forEach(target => {
+                    if (!target.isDead) {
+                        const dist = Math.abs(target.x - player.x);
+                        if (dist <= skill.range) {
+                            this.dealDamage(target, skill.damage, player);
+                        }
+                    }
+                });
+            }
+            
+            useSecretScroll(player) {
+                const scroll = player.secretScroll;
+                player.scrollCooldown = scroll.cooldown;
+                
+                switch (scroll.effect) {
+                    case 'heal':
+                        player.hp = Math.min(player.maxHp, player.hp + scroll.value);
+                        this.createHealParticles(player);
+                        break;
+                    case 'power':
+                        player.buffs.push({ type: 'power', value: scroll.value, remaining: scroll.duration });
+                        this.createBuffParticles(player, '#ff6b35');
+                        break;
+                    case 'speed':
+                        player.buffs.push({ type: 'speed', value: scroll.value, remaining: scroll.duration });
+                        this.createBuffParticles(player, '#48bb78');
+                        break;
+                    case 'shield':
+                        player.shield += scroll.value;
+                        this.createBuffParticles(player, '#4299e1');
+                        break;
+                    case 'stun':
+                        const targets = player.isEnemy ? this.players : this.enemies;
+                        targets.forEach(target => {
+                            if (!target.isDead) {
+                                const dist = Math.abs(target.x - player.x);
+                                if (dist <= 250) {
+                                    target.isStunned = true;
+                                    target.stunTimer = scroll.duration;
+                                    this.createStunEffect(target);
+                                }
+                            }
+                        });
+                        break;
+                    case 'damage':
+                        this.createAreaDamage(player, scroll.range, scroll.value);
+                        break;
+                }
+            }
+            
+            useSummon(player) {
+                const summon = player.summon;
+                player.summonCooldown = summon.cooldown;
+                
+                this.summons.push({
+                    x: player.x + player.facing * 100,
+                    y: this.groundY,
+                    icon: summon.icon,
+                    damage: summon.damage,
+                    range: summon.range,
+                    owner: player,
+                    lifetime: 2000,
+                    maxLifetime: 2000
+                });
+                
+                if (summon.damage < 0) {
+                    player.hp = Math.min(player.maxHp, player.hp - summon.damage);
+                    this.createHealParticles(player);
+                }
+            }
+            
+            createAttackHitbox(player, baseDamage, range) {
+                let damage = baseDamage;
+                
+                const comboMultiplier = 1 + player.comboCount * 0.1;
+                damage *= comboMultiplier;
+                
+                const powerBuff = player.buffs.find(b => b.type === 'power');
+                if (powerBuff) {
+                    damage *= powerBuff.value;
+                }
+                
+                const hitbox = {
+                    x: player.x + player.facing * range / 2,
+                    y: player.y - player.height / 2,
+                    width: range,
+                    height: player.height,
+                    damage: damage,
+                    owner: player,
+                    active: true,
+                    hitTargets: []
+                };
+                
+                this.projectiles.push({
+                    type: 'melee',
+                    ...hitbox,
+                    lifetime: 10
+                });
+            }
+            
+            createSkillProjectile(player, skill) {
+                this.projectiles.push({
+                    type: 'projectile',
+                    x: player.x,
+                    y: player.y - player.height / 2,
+                    vx: player.facing * 10,
+                    vy: 0,
+                    width: 40,
+                    height: 40,
+                    damage: skill.damage,
+                    range: skill.range,
+                    traveled: 0,
+                    owner: player,
+                    color: player.color,
+                    skillName: skill.name
+                });
+            }
+            
+            createAreaDamage(player, range, damage) {
+                const targets = player.isEnemy ? this.players : this.enemies;
+                targets.forEach(target => {
+                    if (!target.isDead) {
+                        const dist = Math.abs(target.x - player.x);
+                        if (dist <= range) {
+                            this.dealDamage(target, damage, player);
+                        }
+                    }
+                });
+                
+                for (let i = 0; i < 30; i++) {
+                    const angle = (Math.PI * 2 / 30) * i;
+                    this.particles.push({
+                        x: player.x,
+                        y: player.y - player.height / 2,
+                        vx: Math.cos(angle) * 5,
+                        vy: Math.sin(angle) * 5 - 2,
+                        life: 40,
+                        maxLife: 40,
+                        color: '#ff6b35',
+                        size: 8
+                    });
+                }
+            }
+            
+            createAttackParticles(player) {
+                for (let i = 0; i < 8; i++) {
+                    this.particles.push({
+                        x: player.x + player.facing * 50,
+                        y: player.y - player.height / 2 + (Math.random() - 0.5) * 40,
+                        vx: player.facing * (2 + Math.random() * 3),
+                        vy: (Math.random() - 0.5) * 2,
+                        life: 20,
+                        maxLife: 20,
+                        color: player.color,
+                        size: 5
+                    });
+                }
+            }
+            
+            createHealParticles(player) {
+                for (let i = 0; i < 15; i++) {
+                    this.particles.push({
+                        x: player.x + (Math.random() - 0.5) * 60,
+                        y: player.y - player.height / 2 + (Math.random() - 0.5) * 60,
+                        vx: (Math.random() - 0.5) * 2,
+                        vy: -2 - Math.random() * 2,
+                        life: 40,
+                        maxLife: 40,
+                        color: '#48bb78',
+                        size: 6
+                    });
+                }
+            }
+            
+            createBuffParticles(player, color) {
+                for (let i = 0; i < 20; i++) {
+                    this.particles.push({
+                        x: player.x,
+                        y: player.y - player.height / 2,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: -Math.random() * 5,
+                        life: 50,
+                        maxLife: 50,
+                        color: color,
+                        size: 7
+                    });
+                }
+            }
+            
+            createStunEffect(target) {
+                for (let i = 0; i < 10; i++) {
+                    this.particles.push({
+                        x: target.x + (Math.random() - 0.5) * 80,
+                        y: target.y - target.height - 20,
+                        vx: (Math.random() - 0.5) * 2,
+                        vy: -1,
+                        life: 60,
+                        maxLife: 60,
+                        color: '#9f7aea',
+                        size: 5
+                    });
+                }
+            }
+            
+            createSkillEffect(player, skillName) {
+                for (let i = 0; i < 15; i++) {
+                    const angle = (Math.PI * 2 / 15) * i;
+                    this.particles.push({
+                        x: player.x,
+                        y: player.y - player.height / 2,
+                        vx: Math.cos(angle) * 4,
+                        vy: Math.sin(angle) * 4,
+                        life: 30,
+                        maxLife: 30,
+                        color: player.color,
+                        size: 8
+                    });
+                }
+            }
+            
+            createUltimateEffect(player, skill) {
+                for (let i = 0; i < 50; i++) {
+                    const angle = (Math.PI * 2 / 50) * i;
+                    const dist = Math.random() * 200;
+                    this.particles.push({
+                        x: player.x + Math.cos(angle) * dist,
+                        y: player.y - player.height / 2 + Math.sin(angle) * dist,
+                        vx: Math.cos(angle) * 8,
+                        vy: Math.sin(angle) * 8,
+                        life: 60,
+                        maxLife: 60,
+                        color: '#ff6b35',
+                        size: 10
+                    });
+                }
+            }
+            
+            createHurtParticles(target) {
+                for (let i = 0; i < 12; i++) {
+                    this.particles.push({
+                        x: target.x,
+                        y: target.y - target.height / 2,
+                        vx: (Math.random() - 0.5) * 8,
+                        vy: (Math.random() - 0.5) * 8,
+                        life: 25,
+                        maxLife: 25,
+                        color: '#e53e3e',
+                        size: 6
+                    });
+                }
+            }
+            
+            updateProjectiles(deltaTime) {
+                const toRemove = [];
+                
+                this.projectiles.forEach((proj, index) => {
+                    if (proj.type === 'melee') {
+                        proj.lifetime--;
+                        if (proj.lifetime <= 0) {
+                            toRemove.push(index);
+                        }
+                    } else {
+                        proj.x += proj.vx * deltaTime * 60;
+                        proj.y += proj.vy * deltaTime * 60;
+                        proj.traveled += Math.abs(proj.vx * deltaTime * 60);
+                        
+                        if (proj.traveled >= proj.range || 
+                            proj.x < -50 || proj.x > this.width + 50) {
+                            toRemove.push(index);
+                        }
+                    }
+                });
+                
+                toRemove.reverse().forEach(i => this.projectiles.splice(i, 1));
+            }
+            
+            updateParticles(deltaTime) {
+                this.particles = this.particles.filter(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life--;
+                    p.vx *= 0.95;
+                    p.vy *= 0.95;
+                    return p.life > 0;
+                });
+            }
+            
+            updateSummons(deltaTime) {
+                const dtMs = deltaTime * 1000;
+                
+                this.summons = this.summons.filter(summon => {
+                    summon.lifetime -= dtMs;
+                    
+                    if (summon.lifetime <= 0) {
+                        if (summon.damage > 0) {
+                            const targets = summon.owner.isEnemy ? this.players : this.enemies;
+                            targets.forEach(target => {
+                                if (!target.isDead) {
+                                    const dist = Math.abs(target.x - summon.x);
+                                    if (dist <= summon.range) {
+                                        this.dealDamage(target, summon.damage, summon.owner);
+                                    }
+                                }
+                            });
+                            
+                            for (let i = 0; i < 25; i++) {
+                                const angle = (Math.PI * 2 / 25) * i;
+                                this.particles.push({
+                                    x: summon.x,
+                                    y: summon.y - 40,
+                                    vx: Math.cos(angle) * 5,
+                                    vy: Math.sin(angle) * 5,
+                                    life: 40,
+                                    maxLife: 40,
+                                    color: '#ff6b35',
+                                    size: 8
+                                });
+                            }
+                        }
+                        return false;
+                    }
+                    return true;
+                });
+            }
+            
+            dealDamage(target, damage, attacker) {
+                if (target.isDead || target.isStunned) return;
+                
+                if (target.isDefending) {
+                    damage *= 0.3;
+                }
+                
+                if (target.shield > 0) {
+                    const shieldDamage = Math.min(target.shield, damage);
+                    target.shield -= shieldDamage;
+                    damage -= shieldDamage;
+                }
+                
+                target.hp -= damage;
+                target.isHurt = true;
+                target.hurtTimer = 300;
+                target.vx = attacker.facing * 5;
+                
+                this.createHurtParticles(target);
+                
+                if (target.hp <= 0) {
+                    target.isDead = true;
+                    target.hp = 0;
+                    
+                    for (let i = 0; i < 30; i++) {
+                        this.particles.push({
+                            x: target.x,
+                            y: target.y - target.height / 2,
+                            vx: (Math.random() - 0.5) * 10,
+                            vy: (Math.random() - 0.5) * 10,
+                            life: 60,
+                            maxLife: 60,
+                            color: target.color,
+                            size: 10
+                        });
+                    }
+                }
+            }
+            
+            checkCollisions() {
+                const allTargets = [...this.players, ...this.enemies];
+                
+                this.projectiles.forEach(proj => {
+                    const targets = allTargets.filter(t => t.id !== proj.owner.id && !t.isDead);
+                    
+                    targets.forEach(target => {
+                        if (proj.hitTargets && proj.hitTargets.includes(target.id)) return;
+                        
+                        let collision = false;
+                        
+                        if (proj.type === 'melee') {
+                            const projLeft = proj.x - proj.width / 2;
+                            const projRight = proj.x + proj.width / 2;
+                            const projTop = proj.y - proj.height / 2;
+                            const projBottom = proj.y + proj.height / 2;
+                            
+                            const targetLeft = target.x - target.width / 2;
+                            const targetRight = target.x + target.width / 2;
+                            const targetTop = target.y - target.height;
+                            const targetBottom = target.y;
+                            
+                            collision = projRight > targetLeft && projLeft < targetRight &&
+                                        projBottom > targetTop && projTop < targetBottom;
+                        } else {
+                            const dist = Math.sqrt(
+                                Math.pow(proj.x - target.x, 2) + 
+                                Math.pow(proj.y - (target.y - target.height / 2), 2)
+                            );
+                            collision = dist < 50;
+                        }
+                        
+                        if (collision) {
+                            this.dealDamage(target, proj.damage, proj.owner);
+                            
+                            if (proj.hitTargets) {
+                                proj.hitTargets.push(target.id);
+                            } else {
+                                const index = this.projectiles.indexOf(proj);
+                                if (index > -1) this.projectiles.splice(index, 1);
+                            }
+                        }
+                    });
+                });
+            }
+            
+            checkGameOver() {
+                const p1Alive = this.players.some(p => !p.isDead);
+                const enemiesAlive = this.enemies.some(e => !e.isDead);
+                
+                if (this.gameMode === 'versus') {
+                    const p2Alive = this.players.length > 1 && !this.players[1].isDead;
+                    
+                    if (!p1Alive && !p2Alive) {
+                        this.showResult('draw');
+                    } else if (!p1Alive) {
+                        this.showResult('p2win');
+                    } else if (!p2Alive) {
+                        this.showResult('p1win');
+                    }
+                } else {
+                    if (!p1Alive) {
+                        this.showResult('defeat');
+                    } else if (!enemiesAlive) {
+                        if (this.gameMode === 'story') {
+                            this.currentChapter++;
+                            if (this.currentChapter >= STORY_CHAPTERS.length) {
+                                this.showResult('victory');
+                            } else {
+                                this.stopGame();
+                                setTimeout(() => {
+                                    this.showStoryScreen();
+                                }, 1000);
+                            }
+                        } else {
+                            this.showResult('victory');
+                        }
+                    }
+                }
+            }
+            
+            showResult(result) {
+                this.stopGame();
+                this.hideAllOverlays();
+                document.getElementById('resultScreen').classList.remove('hidden');
+                
+                const victoryContent = document.getElementById('victoryContent');
+                const defeatContent = document.getElementById('defeatContent');
+                const victoryText = document.getElementById('victoryText');
+                const nextLevelBtn = document.getElementById('nextLevelBtn');
+                const retryBtn = document.getElementById('retryBtn');
+                
+                victoryContent.classList.add('hidden');
+                defeatContent.classList.add('hidden');
+                
+                if (this.gameMode === 'arcade') {
+                    nextLevelBtn.classList.remove('hidden');
+                    retryBtn.classList.add('hidden');
+                    
+                    if (this.currentLevel >= 4) {
+                        nextLevelBtn.textContent = '通关！';
+                        nextLevelBtn.disabled = true;
+                        nextLevelBtn.style.opacity = '0.5';
+                    } else {
+                        nextLevelBtn.textContent = '下一关';
+                        nextLevelBtn.disabled = false;
+                        nextLevelBtn.style.opacity = '1';
+                    }
+                } else {
+                    nextLevelBtn.classList.add('hidden');
+                    retryBtn.classList.remove('hidden');
+                }
+                
+                switch (result) {
+                    case 'victory':
+                    case 'p1win':
+                        victoryContent.classList.remove('hidden');
+                        if (this.gameMode === 'versus') {
+                            victoryText.textContent = '玩家一获得胜利！';
+                        } else if (this.gameMode === 'arcade') {
+                            victoryText.textContent = `第 ${this.currentLevel + 1} 关完成！`;
+                        } else if (this.gameMode === 'story' && this.currentChapter >= STORY_CHAPTERS.length) {
+                            victoryText.textContent = '恭喜通关所有章节！';
+                        } else {
+                            victoryText.textContent = '恭喜你获得胜利！';
+                        }
+                        break;
+                    case 'p2win':
+                        victoryContent.classList.remove('hidden');
+                        victoryText.textContent = '玩家二获得胜利！';
+                        break;
+                    case 'defeat':
+                        defeatContent.classList.remove('hidden');
+                        break;
+                    case 'draw':
+                        victoryContent.classList.remove('hidden');
+                        victoryText.textContent = '平局！';
+                        break;
+                }
+            }
+            
+            render() {
+                this.ctx.clearRect(0, 0, this.width, this.height);
+                
+                this.drawBackground();
+                this.drawGround();
+                this.drawSummons();
+                this.drawCharacters();
+                this.drawProjectiles();
+                this.drawParticles();
+                this.drawUI();
+            }
+            
+            drawBackground() {
+                const stage = this.selectedStage;
+                const gradient = this.ctx.createLinearGradient(0, 0, 0, this.height);
+                gradient.addColorStop(0, stage.bgColor1);
+                gradient.addColorStop(1, stage.bgColor2);
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.width, this.height);
+                
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+                for (let i = 0; i < 20; i++) {
+                    const x = (i * 100 + performance.now() * 0.01) % (this.width + 200) - 100;
+                    const y = Math.sin(i + performance.now() * 0.001) * 50 + 200;
+                    this.ctx.beginPath();
+                    this.ctx.arc(x, y, 30, 0, Math.PI * 2);
+                    this.ctx.fill();
+                }
+            }
+            
+            drawGround() {
+                const stage = this.selectedStage;
+                this.ctx.fillStyle = stage.groundColor;
+                this.ctx.fillRect(0, this.groundY + 1, this.width, this.height - this.groundY);
+                
+                this.ctx.strokeStyle = '#ff6b35';
+                this.ctx.lineWidth = 4;
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, this.groundY + 1);
+                this.ctx.lineTo(this.width, this.groundY + 1);
+                this.ctx.stroke();
+                this.ctx.lineWidth = 1;
+            }
+            
+            drawCharacters() {
+                const allChars = [...this.players, ...this.enemies];
+                
+                allChars.sort((a, b) => a.y - b.y);
+                
+                allChars.forEach(char => {
+                    this.drawCharacter(char);
+                });
+            }
+            
+            drawCharacter(char) {
+                if (char.isDead) return;
+                
+                const ctx = this.ctx;
+                const x = char.x;
+                const y = char.y;
+                const facing = char.facing;
+                
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(facing, 1);
+                
+                if (char.isHurt && Math.floor(performance.now() / 100) % 2 === 0) {
+                    ctx.globalAlpha = 0.5;
+                }
+                
+                if (char.isStunned) {
+                    ctx.globalAlpha = 0.7;
+                }
+                
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.beginPath();
+                ctx.ellipse(0, 5, char.width / 2, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = char.color;
+                ctx.strokeStyle = '#1a1a2e';
+                ctx.lineWidth = 3;
+                
+                ctx.beginPath();
+                ctx.roundRect(-char.width / 2, -char.height, char.width, char.height, 10);
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.fillStyle = '#fbd38d';
+                ctx.beginPath();
+                ctx.arc(0, -char.height + 25, 20, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.fillStyle = '#1a1a2e';
+                ctx.beginPath();
+                ctx.arc(-8, -char.height + 22, 4, 0, Math.PI * 2);
+                ctx.arc(8, -char.height + 22, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.font = '30px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(char.avatar, 0, -char.height / 2);
+                
+                if (char.isAttacking) {
+                    const attackProgress = char.attackFrame / 20;
+                    const armAngle = -Math.PI / 4 + attackProgress * Math.PI / 2;
+                    
+                    ctx.save();
+                    ctx.translate(char.width / 3, -char.height / 2);
+                    ctx.rotate(armAngle);
+                    
+                    ctx.fillStyle = char.color;
+                    ctx.fillRect(0, -5, 50, 10);
+                    ctx.strokeRect(0, -5, 50, 10);
+                    
+                    ctx.fillStyle = 'rgba(255, 107, 53, 0.6)';
+                    ctx.beginPath();
+                    ctx.arc(55, 0, 15, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.restore();
+                }
+                
+                if (char.isDefending) {
+                    ctx.strokeStyle = '#4299e1';
+                    ctx.lineWidth = 4;
+                    ctx.globalAlpha = 0.6;
+                    ctx.beginPath();
+                    ctx.arc(0, -char.height / 2, char.width / 2 + 15, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+                
+                if (char.shield > 0) {
+                    ctx.strokeStyle = '#63b3ed';
+                    ctx.lineWidth = 3;
+                    ctx.globalAlpha = 0.4;
+                    ctx.beginPath();
+                    ctx.arc(0, -char.height / 2, char.width / 2 + 20, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+                
+                if (char.comboCount > 1 && char.comboTimer > 0) {
+                    ctx.fillStyle = '#ff6b35';
+                    ctx.font = 'bold 24px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${char.comboCount}连击!`, 0, -char.height - 40);
+                }
+                
+                if (char.isStunned) {
+                    ctx.font = '20px Arial';
+                    const wobble = Math.sin(performance.now() / 100) * 5;
+                    ctx.fillText('💫', wobble - 15, -char.height - 20);
+                    ctx.fillText('💫', wobble + 15, -char.height - 20);
+                }
+                
+                ctx.restore();
+            }
+            
+            drawProjectiles() {
+                this.projectiles.forEach(proj => {
+                    if (proj.type === 'melee') {
+                        return;
+                    }
+                    
+                    this.ctx.save();
+                    this.ctx.translate(proj.x, proj.y);
+                    
+                    this.ctx.shadowColor = proj.color;
+                    this.ctx.shadowBlur = 15;
+                    
+                    this.ctx.fillStyle = proj.color;
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, 20, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    
+                    this.ctx.fillStyle = 'white';
+                    this.ctx.globalAlpha = 0.6;
+                    this.ctx.beginPath();
+                    this.ctx.arc(-5, -5, 6, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    
+                    this.ctx.restore();
+                    
+                    for (let i = 0; i < 3; i++) {
+                        this.particles.push({
+                            x: proj.x - proj.vx * (i + 1),
+                            y: proj.y + (Math.random() - 0.5) * 10,
+                            vx: (Math.random() - 0.5) * 2,
+                            vy: (Math.random() - 0.5) * 2,
+                            life: 15,
+                            maxLife: 15,
+                            color: proj.color,
+                            size: 6 - i
+                        });
+                    }
+                });
+            }
+            
+            drawParticles() {
+                this.particles.forEach(p => {
+                    const alpha = p.life / p.maxLife;
+                    this.ctx.globalAlpha = alpha;
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.beginPath();
+                    this.ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+                    this.ctx.fill();
+                });
+                this.ctx.globalAlpha = 1;
+            }
+            
+            drawSummons() {
+                this.summons.forEach(summon => {
+                    const alpha = summon.lifetime / summon.maxLifetime;
+                    
+                    this.ctx.save();
+                    this.ctx.globalAlpha = alpha;
+                    this.ctx.translate(summon.x, summon.y);
+                    
+                    this.ctx.shadowColor = '#ff6b35';
+                    this.ctx.shadowBlur = 20;
+                    
+                    this.ctx.font = '60px Arial';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.fillText(summon.icon, 0, -40);
+                    
+                    this.ctx.strokeStyle = '#ff6b35';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.globalAlpha = alpha * 0.5;
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, -40, summon.range, 0, Math.PI * 2);
+                    this.ctx.stroke();
+                    
+                    this.ctx.restore();
+                });
+            }
+            
+            drawUI() {
+                this.players.forEach((player, index) => {
+                    this.drawPlayerUI(player, index);
+                });
+                
+                this.enemies.forEach((enemy, index) => {
+                    this.drawEnemyUI(enemy, index);
+                });
+                
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                this.ctx.font = '14px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('按 ESC 暂停', this.width / 2, 30);
+            }
+            
+            drawPlayerUI(player, index) {
+                const ctx = this.ctx;
+                const isLeft = index === 0;
+                const x = isLeft ? 50 : this.width - 300;
+                const y = 60;
+                
+                ctx.save();
+                
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.strokeStyle = '#4299e1';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(x - 10, y - 10, 270, 160, 10);
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.fillStyle = player.color;
+                ctx.font = '40px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(player.avatar, x + 30, y + 30);
+                
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = 'bold 18px Arial';
+                ctx.textAlign = 'left';
+                ctx.fillText(player.name, x + 65, y + 15);
+                
+                ctx.fillStyle = '#a0aec0';
+                ctx.font = '12px Arial';
+                ctx.fillText(player.playerNum === 1 ? '玩家一' : '玩家二', x + 65, y + 35);
+                
+                const hpBarWidth = 180;
+                const hpBarHeight = 20;
+                const hpPercent = player.hp / player.maxHp;
+                
+                ctx.fillStyle = '#1a1a2e';
+                ctx.fillRect(x + 35, y + 50, hpBarWidth, hpBarHeight);
+                
+                let hpColor = '#48bb78';
+                if (hpPercent < 0.3) hpColor = '#e53e3e';
+                else if (hpPercent < 0.6) hpColor = '#d69e2e';
+                
+                ctx.fillStyle = hpColor;
+                ctx.fillRect(x + 35, y + 50, hpBarWidth * hpPercent, hpBarHeight);
+                
+                ctx.strokeStyle = '#4a5568';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x + 35, y + 50, hpBarWidth, hpBarHeight);
+                
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${Math.ceil(player.hp)} / ${player.maxHp}`, x + 125, y + 65);
+                
+                const chakraBarWidth = 180;
+                const chakraBarHeight = 15;
+                const chakraPercent = player.chakra / player.maxChakra;
+                
+                ctx.fillStyle = '#1a1a2e';
+                ctx.fillRect(x + 35, y + 78, chakraBarWidth, chakraBarHeight);
+                
+                ctx.fillStyle = '#4299e1';
+                ctx.fillRect(x + 35, y + 78, chakraBarWidth * chakraPercent, chakraBarHeight);
+                
+                ctx.strokeStyle = '#4a5568';
+                ctx.strokeRect(x + 35, y + 78, chakraBarWidth, chakraBarHeight);
+                
+                ctx.fillStyle = 'white';
+                ctx.font = '12px Arial';
+                ctx.fillText(`查克拉: ${Math.ceil(player.chakra)}`, x + 125, y + 90);
+                
+                this.drawSkillIcons(player, x, y + 105, isLeft);
+                
+                ctx.restore();
+            }
+            
+            drawEnemyUI(enemy, index) {
+                const ctx = this.ctx;
+                const x = this.width - 300 - index * 150;
+                const y = 60;
+                
+                if (enemy.isDead) return;
+                
+                ctx.save();
+                
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.strokeStyle = '#e53e3e';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(x - 10, y - 10, 140, 90, 10);
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.fillStyle = enemy.color;
+                ctx.font = '30px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(enemy.avatar, x + 25, y + 25);
+                
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'left';
+                ctx.fillText(enemy.name, x + 55, y + 10);
+                
+                const hpBarWidth = 70;
+                const hpBarHeight = 12;
+                const hpPercent = enemy.hp / enemy.maxHp;
+                
+                ctx.fillStyle = '#1a1a2e';
+                ctx.fillRect(x + 55, y + 25, hpBarWidth, hpBarHeight);
+                
+                let hpColor = '#48bb78';
+                if (hpPercent < 0.3) hpColor = '#e53e3e';
+                else if (hpPercent < 0.6) hpColor = '#d69e2e';
+                
+                ctx.fillStyle = hpColor;
+                ctx.fillRect(x + 55, y + 25, hpBarWidth * hpPercent, hpBarHeight);
+                
+                ctx.strokeStyle = '#4a5568';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(x + 55, y + 25, hpBarWidth, hpBarHeight);
+                
+                ctx.restore();
+            }
+            
+            drawSkillIcons(player, x, y, isLeft) {
+                const ctx = this.ctx;
+                const isPlayer1 = player.playerNum === 1;
+                
+                const skills = isPlayer1 ? [
+                    { key: 'J', name: '普攻', cooldown: player.attackCooldown, maxCooldown: 300, color: '#a0aec0' },
+                    { key: 'K', name: player.skills.skill1.name, cooldown: player.skill1Cooldown, maxCooldown: player.skills.skill1.cooldown, color: '#667eea' },
+                    { key: 'L', name: player.skills.skill2.name, cooldown: player.skill2Cooldown, maxCooldown: player.skills.skill2.cooldown, color: '#ed64a6' },
+                    { key: 'U', name: '奥义', cooldown: player.chakra < player.skills.ultimate.chakraCost ? 9999 : 0, maxCooldown: 0, color: '#ff6b35' },
+                    { key: 'I', name: player.secretScroll.name, cooldown: player.scrollCooldown, maxCooldown: player.secretScroll.cooldown, color: '#48bb78' },
+                    { key: 'O', name: player.summon.name, cooldown: player.summonCooldown, maxCooldown: player.summon.cooldown, color: '#9f7aea' }
+                ] : [
+                    { key: '1', name: '普攻', cooldown: player.attackCooldown, maxCooldown: 300, color: '#a0aec0' },
+                    { key: '2', name: player.skills.skill1.name, cooldown: player.skill1Cooldown, maxCooldown: player.skills.skill1.cooldown, color: '#667eea' },
+                    { key: '3', name: player.skills.skill2.name, cooldown: player.skill2Cooldown, maxCooldown: player.skills.skill2.cooldown, color: '#ed64a6' },
+                    { key: '0', name: '奥义', cooldown: player.chakra < player.skills.ultimate.chakraCost ? 9999 : 0, maxCooldown: 0, color: '#ff6b35' },
+                    { key: '.', name: player.secretScroll.name, cooldown: player.scrollCooldown, maxCooldown: player.secretScroll.cooldown, color: '#48bb78' },
+                    { key: 'Ent', name: player.summon.name, cooldown: player.summonCooldown, maxCooldown: player.summon.cooldown, color: '#9f7aea' }
+                ];
+                
+                skills.forEach((skill, i) => {
+                    const iconX = x + i * 45;
+                    const iconSize = 38;
+                    
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                    ctx.strokeStyle = skill.color;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(iconX, y, iconSize, iconSize, 5);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    if (skill.cooldown > 0) {
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                        const cooldownPercent = skill.cooldown / skill.maxCooldown;
+                        ctx.fillRect(iconX, y + iconSize * (1 - cooldownPercent), iconSize, iconSize * cooldownPercent);
+                    }
+                    
+                    ctx.fillStyle = skill.cooldown > 0 ? '#718096' : 'white';
+                    ctx.font = 'bold 12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(skill.key, iconX + iconSize / 2, y + iconSize / 2);
+                    
+                    ctx.font = '10px Arial';
+                    ctx.fillStyle = '#a0aec0';
+                    ctx.fillText(skill.name.substring(0, 3), iconX + iconSize / 2, y + iconSize - 3);
+                });
+            }
+        }
+        
+        const game = new Game();
+    </script>
+</body>
+</html>
