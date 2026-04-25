@@ -503,7 +503,8 @@
                 <p class="score-display" id="victoryText">玩家一获得胜利！</p>
                 <div class="select-controls">
                     <button class="menu-btn secondary" onclick="game.showMainMenu()">返回主菜单</button>
-                    <button class="menu-btn primary" onclick="game.restartBattle()">再来一局</button>
+                    <button class="menu-btn primary" id="nextLevelBtn" onclick="game.nextLevel()">下一关</button>
+                    <button class="menu-btn primary" id="retryBtn" onclick="game.restartBattle()">再来一局</button>
                 </div>
             </div>
             <div class="defeat-screen hidden" id="defeatContent">
@@ -684,6 +685,7 @@
                 
                 this.gameMode = null;
                 this.currentChapter = 0;
+                this.currentLevel = 0;
                 this.isPaused = false;
                 this.isRunning = false;
                 this.lastTime = 0;
@@ -962,11 +964,24 @@
                 this.showCharacterSelect();
             }
             
+            nextLevel() {
+                if (this.currentLevel >= 4) {
+                    this.showMainMenu();
+                    return;
+                }
+                
+                this.currentLevel++;
+                this.hideAllOverlays();
+                this.startBattle();
+            }
+            
             resetSelections() {
                 this.selectedCharacter = { p1: null, p2: null };
                 this.selectedStage = STAGES[0];
                 this.selectedSecretScroll = { p1: SECRET_SCROLLS[0], p2: SECRET_SCROLLS[0] };
                 this.selectedSummon = { p1: SUMMONS[0], p2: SUMMONS[0] };
+                this.currentChapter = 0;
+                this.currentLevel = 0;
                 this.updateCharacterCardSelection();
             }
             
@@ -1063,9 +1078,23 @@
                     this.players.push(p2);
                 } else if (this.gameMode === 'arcade') {
                     const enemyChars = Object.keys(CHARACTERS).filter(k => k !== this.selectedCharacter.p1);
-                    const randomEnemy = enemyChars[Math.floor(Math.random() * enemyChars.length)];
-                    const enemy = this.createEnemy(randomEnemy, 0.8);
-                    this.enemies.push(enemy);
+                    
+                    const levelConfigs = [
+                        { count: 1, difficulty: 0.7, name: '第1关' },
+                        { count: 1, difficulty: 0.9, name: '第2关' },
+                        { count: 2, difficulty: 0.8, name: '第3关' },
+                        { count: 2, difficulty: 1.0, name: '第4关' },
+                        { count: 1, difficulty: 1.3, name: '最终关' }
+                    ];
+                    
+                    const config = levelConfigs[Math.min(this.currentLevel, levelConfigs.length - 1)];
+                    
+                    for (let i = 0; i < config.count; i++) {
+                        const randomEnemy = enemyChars[Math.floor(Math.random() * enemyChars.length)];
+                        const enemy = this.createEnemy(randomEnemy, config.difficulty);
+                        enemy.x = this.width - 200 - i * 150;
+                        this.enemies.push(enemy);
+                    }
                 } else if (this.gameMode === 'story') {
                     const chapter = STORY_CHAPTERS[this.currentChapter];
                     chapter.enemies.forEach(e => {
@@ -1843,6 +1872,7 @@
                             if (this.currentChapter >= STORY_CHAPTERS.length) {
                                 this.showResult('victory');
                             } else {
+                                this.stopGame();
                                 setTimeout(() => {
                                     this.showStoryScreen();
                                 }, 1000);
@@ -1862,15 +1892,43 @@
                 const victoryContent = document.getElementById('victoryContent');
                 const defeatContent = document.getElementById('defeatContent');
                 const victoryText = document.getElementById('victoryText');
+                const nextLevelBtn = document.getElementById('nextLevelBtn');
+                const retryBtn = document.getElementById('retryBtn');
                 
                 victoryContent.classList.add('hidden');
                 defeatContent.classList.add('hidden');
+                
+                if (this.gameMode === 'arcade') {
+                    nextLevelBtn.classList.remove('hidden');
+                    retryBtn.classList.add('hidden');
+                    
+                    if (this.currentLevel >= 4) {
+                        nextLevelBtn.textContent = '通关！';
+                        nextLevelBtn.disabled = true;
+                        nextLevelBtn.style.opacity = '0.5';
+                    } else {
+                        nextLevelBtn.textContent = '下一关';
+                        nextLevelBtn.disabled = false;
+                        nextLevelBtn.style.opacity = '1';
+                    }
+                } else {
+                    nextLevelBtn.classList.add('hidden');
+                    retryBtn.classList.remove('hidden');
+                }
                 
                 switch (result) {
                     case 'victory':
                     case 'p1win':
                         victoryContent.classList.remove('hidden');
-                        victoryText.textContent = this.gameMode === 'versus' ? '玩家一获得胜利！' : '恭喜你获得胜利！';
+                        if (this.gameMode === 'versus') {
+                            victoryText.textContent = '玩家一获得胜利！';
+                        } else if (this.gameMode === 'arcade') {
+                            victoryText.textContent = `第 ${this.currentLevel + 1} 关完成！`;
+                        } else if (this.gameMode === 'story' && this.currentChapter >= STORY_CHAPTERS.length) {
+                            victoryText.textContent = '恭喜通关所有章节！';
+                        } else {
+                            victoryText.textContent = '恭喜你获得胜利！';
+                        }
                         break;
                     case 'p2win':
                         victoryContent.classList.remove('hidden');
