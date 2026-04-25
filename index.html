@@ -952,7 +952,7 @@
                 }
                 
                 if (this.gameMode === 'story') {
-                    this.showCharacterSelect();
+                    this.startBattle();
                 } else {
                     this.showStageSelect();
                 }
@@ -2266,13 +2266,22 @@
             
             drawSkillIcons(player, x, y, isLeft) {
                 const ctx = this.ctx;
-                const skills = [
+                const isPlayer1 = player.playerNum === 1;
+                
+                const skills = isPlayer1 ? [
                     { key: 'J', name: '普攻', cooldown: player.attackCooldown, maxCooldown: 300, color: '#a0aec0' },
                     { key: 'K', name: player.skills.skill1.name, cooldown: player.skill1Cooldown, maxCooldown: player.skills.skill1.cooldown, color: '#667eea' },
                     { key: 'L', name: player.skills.skill2.name, cooldown: player.skill2Cooldown, maxCooldown: player.skills.skill2.cooldown, color: '#ed64a6' },
                     { key: 'U', name: '奥义', cooldown: player.chakra < player.skills.ultimate.chakraCost ? 9999 : 0, maxCooldown: 0, color: '#ff6b35' },
                     { key: 'I', name: player.secretScroll.name, cooldown: player.scrollCooldown, maxCooldown: player.secretScroll.cooldown, color: '#48bb78' },
                     { key: 'O', name: player.summon.name, cooldown: player.summonCooldown, maxCooldown: player.summon.cooldown, color: '#9f7aea' }
+                ] : [
+                    { key: '1', name: '普攻', cooldown: player.attackCooldown, maxCooldown: 300, color: '#a0aec0' },
+                    { key: '2', name: player.skills.skill1.name, cooldown: player.skill1Cooldown, maxCooldown: player.skills.skill1.cooldown, color: '#667eea' },
+                    { key: '3', name: player.skills.skill2.name, cooldown: player.skill2Cooldown, maxCooldown: player.skills.skill2.cooldown, color: '#ed64a6' },
+                    { key: '0', name: '奥义', cooldown: player.chakra < player.skills.ultimate.chakraCost ? 9999 : 0, maxCooldown: 0, color: '#ff6b35' },
+                    { key: '.', name: player.secretScroll.name, cooldown: player.scrollCooldown, maxCooldown: player.secretScroll.cooldown, color: '#48bb78' },
+                    { key: 'Ent', name: player.summon.name, cooldown: player.summonCooldown, maxCooldown: player.summon.cooldown, color: '#9f7aea' }
                 ];
                 
                 skills.forEach((skill, i) => {
